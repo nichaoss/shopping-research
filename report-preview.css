@@ -1,0 +1,15 @@
+#video-form,
+#site-comments,
+#reviews,
+#prices,
+#new-model,
+#model-dialog,
+.offer-form,
+[data-prices],
+[data-reviews],
+[data-browser],
+[data-site-comments],
+[data-import-comments],
+.source-card a[download] {
+  display: none;
+}

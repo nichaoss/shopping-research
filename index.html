@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN" data-public-report>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从推荐视频提取型号，核对口碑和价格，生成购物清单。">
+  <title>有据 · 选购研究报告</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" type="module"></script>
+  <link rel="stylesheet" href="./report-preview.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到研究工作台</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="#workbench" data-view="workbench">
+        <span class="brand-mark" data-icon="brand"></span>
+        <span><strong>有据<span class="brand-period">.</span></strong><small>购物研究工作台</small></span>
+      </a>
+      <nav aria-label="工作区">
+        <button class="nav-item active" data-view="workbench" aria-label="研究工作台" aria-current="page"><span data-icon="grid"></span><span>研究工作台</span></button>
+        <button class="nav-item" data-view="shortlist" aria-label="候选清单"><span data-icon="bookmark"></span><span>候选清单</span><span class="nav-count" id="saved-count" hidden></span></button>
+        <button class="nav-item" data-view="sources" aria-label="数据来源"><span data-icon="layers"></span><span>数据来源</span></button>
+      </nav>
+      <div class="rail-bottom"><span class="status-dot"></span>公开报告<span class="rail-divider"></span><span>有据</span></div>
+    </aside>
+
+    <main id="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span data-icon="grid"></span><span class="breadcrumb-sep">/</span><span id="view-label">研究工作台</span></div>
+        <button class="button button-light" id="export"><span data-icon="download"></span><span>导出清单</span></button>
+      </header>
+      <div class="content">
+        <section id="intro" class="intro">
+          <div class="hero">
+            <div class="hero-image" aria-hidden="true"></div>
+            <div class="hero-copy">
+              <div class="hero-kicker"><span></span> 公开研究报告</div>
+              <h1>选购研究报告</h1>
+              <p>2026-12-02 · 已保存的型号、使用反馈与报价。支持筛选、收藏和导出。</p>
+            </div>
+          </div>
+
+          <form id="video-form" class="surface import-card">
+            <div class="import-heading"><span class="tile-icon tile-green" data-icon="link"></span><div><label for="video">视频链接</label><p>粘贴 B 站或抖音视频链接</p></div></div>
+            <div class="import-control">
+              <div class="link-input"><span data-icon="link"></span><input type="text" id="video" name="video" placeholder="https://www.bilibili.com/video/BV…" autocomplete="off" required></div>
+              <button class="button button-primary" type="submit" id="start-research"><span>开始研究</span><span data-icon="arrow-right"></span></button>
+            </div>
+            <label class="purchase-target" for="purchase-target">这次想买什么
+              <input id="purchase-target" name="purchaseTarget" maxlength="300" placeholder="可选，例如 预算 7000 元的笔记本，主要用来打游戏">
+            </label>
+            <div class="import-meta">
+              <button type="button" class="text-button" id="sample"><span data-icon="play"></span>载入工学椅样本</button>
+              <button type="button" class="text-button" id="advanced-toggle" aria-controls="advanced" aria-expanded="false">字幕、评论与查询选项 <span data-icon="chevron-down"></span></button>
+            </div>
+            <div class="advanced" id="advanced" hidden>
+              <div class="advanced-fields">
+                <label>字幕或转写<textarea id="transcript" rows="4" placeholder="粘贴转写文字，可保留时间戳"></textarea></label>
+                <label>补充型号<textarea id="manual-models" rows="4" placeholder="一行一个品牌和型号"></textarea></label>
+              </div>
+              <div class="advanced-actions">
+                <label class="file-button"><span data-icon="file"></span><span id="transcript-file-label">上传字幕文件</span><input type="file" id="transcript-file" accept=".txt,.srt,.vtt,.json,.jsonl"></label>
+                <label class="file-button"><span data-icon="file"></span><span id="video-comments-label">附带评论 JSON</span><input type="file" id="video-comments" accept=".json,application/json"></label>
+                <label class="check"><input type="checkbox" id="auto-search" checked>自动搜索口碑和价格</label>
+                <label class="check"><input type="checkbox" id="auto-transcribe">允许用自动字幕或音轨转写辅助定位</label>
+                <label class="check"><input type="checkbox" id="auto-ocr">检查视频画面</label>
+                <p id="asr-state"></p>
+                <p id="codex-state"></p>
+              </div>
+            </div>
+          </form>
+
+          <div class="job surface" id="job" hidden aria-live="polite">
+            <div class="job-line"><span class="spinner" aria-hidden="true"></span><span id="job-message"></span><button class="text-button" type="button" id="cancel-job">取消任务</button></div>
+            <progress id="job-progress" hidden></progress>
+          </div>
+          <div id="notice" class="notice" hidden role="status"></div>
+          <div class="metric-grid" id="metrics"></div>
+        </section>
+
+        <section id="research-view" aria-labelledby="results-title">
+          <div class="section-heading">
+            <div><h2 id="results-title">候选型号</h2><p id="results-subtitle">正在读取研究结果…</p></div>
+            <div class="action-row">
+              <button id="site-comments" class="button button-light" type="button" disabled><span data-icon="message"></span>筛选站内评论</button>
+              <button id="reviews" class="button button-light" type="button" disabled><span data-icon="globe"></span>用 Codex 查站外评价</button>
+              <button id="prices" class="button button-light" type="button"><span data-icon="tag"></span>用 Codex 查报价</button>
+            </div>
+          </div>
+          <div class="work-grid">
+            <div>
+              <div class="surface result-panel">
+                <div class="result-bar">
+                  <div class="segment" aria-label="商品成色" id="conditions">
+                    <button type="button" class="selected" data-condition="all" aria-pressed="true">全部</button>
+                    <button type="button" data-condition="new" aria-pressed="false">全新</button>
+                    <button type="button" data-condition="used" aria-pressed="false">二手</button>
+                  </div>
+                  <label class="sort-control"><span data-icon="sort"></span><select id="sort" aria-label="排序"><option value="match">按匹配度</option><option value="price">价格从低到高</option><option value="time">视频出现顺序</option></select></label>
+                </div>
+                <div id="result-body" aria-busy="true">
+                  <div class="skeletons"><span></span><span></span><span></span></div>
+                </div>
+                <div class="result-footer"><span id="result-count" aria-live="polite"></span><button class="text-button" id="new-model" type="button"><span data-icon="plus"></span>补充型号</button></div>
+              </div>
+            </div>
+            <aside class="surface preferences" aria-labelledby="prefs-title">
+              <div class="prefs-heading"><span class="tile-icon tile-green" data-icon="sliders"></span><div><h3 id="prefs-title">需求筛选</h3><p>设置你的购买条件</p></div><button class="text-button reset" type="button" id="reset-prefs">重置</button></div>
+              <form id="prefs">
+                <label for="budget" class="field-title">最高预算</label>
+                <div class="money-input"><span>¥</span><input id="budget" name="budget" type="number" min="1" max="1000000" placeholder="不限"><span>CNY</span></div>
+                <div class="presets" aria-label="常用预算">
+                  <button type="button" data-budget="1000">¥1,000</button><button type="button" data-budget="1500">¥1,500</button><button type="button" data-budget="3000">¥3,000</button>
+                </div>
+                <fieldset><legend>优先考虑</legend><div id="priorities" class="chips"></div></fieldset>
+                <label for="keywords" class="field-title">其他需求</label>
+                <input id="keywords" name="keywords" placeholder="例如 正坐、无脚踏、灰色">
+                <label class="check keywords-check" id="keywords-check" hidden><input type="checkbox" id="require-keywords">只看包含全部关键词的型号</label>
+                <details class="fit-fields">
+                  <summary>体型信息 <span data-icon="chevron-down"></span></summary>
+                  <div class="size-inputs"><label>身高 cm<input id="height" type="number" min="60" max="240" placeholder="可选"></label><label>体重 kg<input id="weight" type="number" min="20" max="300" step="0.1" placeholder="可选"></label></div>
+                </details>
+                <div class="filter-checks">
+                  <label class="check"><input type="checkbox" id="require-independent">只看有站外使用反馈的型号</label>
+                  <label class="check"><input type="checkbox" id="only-available">只看有近期报价的型号</label>
+                  <label class="check"><input type="checkbox" id="include-unknown">预算筛选时保留未知价格</label>
+                </div>
+              </form>
+            </aside>
+          </div>
+        </section>
+
+        <section id="shortlist-view" hidden>
+          <div class="section-heading subpage-heading"><div><h1>候选清单</h1><p id="shortlist-subtitle"></p></div><button type="button" class="button button-light" data-view="workbench"><span data-icon="arrow-left"></span>回到工作台</button></div>
+          <div id="shortlist-summary" class="shortlist-summary" hidden></div>
+          <div id="shortlist-body" class="surface result-panel"></div>
+        </section>
+
+        <section id="sources-view" hidden>
+          <div class="section-heading subpage-heading"><div><h1>数据来源</h1><p>核对视频、评论覆盖和公开查询记录</p></div><button type="button" class="button button-light" data-view="workbench"><span data-icon="arrow-left"></span>回到工作台</button></div>
+          <div id="sources-body" class="sources-grid"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog class="detail-dialog" id="details"><div id="detail-body"></div></dialog>
+  <dialog class="small-dialog" id="model-dialog">
+    <form id="model-form">
+      <div class="dialog-heading"><div><p>候选型号</p><h2>补充型号</h2></div><button class="icon-button" type="button" data-close="model-dialog" aria-label="关闭"><span data-icon="close"></span></button></div>
+      <label class="field-title" for="model-name">品牌与完整型号</label>
+      <input id="model-name" maxlength="95" required placeholder="例如 西昊 C300 Pro 二代">
+      <p class="form-error" id="model-error" hidden></p>
+      <div class="dialog-actions"><button class="button button-light" type="button" data-close="model-dialog">取消</button><button class="button button-primary" type="submit">加入候选</button></div>
+    </form>
+  </dialog>
+  <input type="file" id="comments-file" accept=".json,application/json" hidden>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
